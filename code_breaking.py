@@ -1,5 +1,6 @@
+#Created by Esteban Calderon and Sophie Packard
 import hashlib
-
+from multiprocessing import Pool, cpu_count, process
 hashes_map = {
     "7c4a8d09ca3762af61e59520943dc26494f8941b": 1,
     "dea742e166979027ae70b28e0a9006fb1010e760": 2,
@@ -223,6 +224,75 @@ def method_word_plus_5_digit():
                 print(f"Match found: Hash #{match_num} {candidate} -> {computed_hash}")
     print("Done with Single word + 5 digit")
 
+with open("dictionary.txt", "r") as file:
+        words = [line.strip() for line in file if line.strip()]
+
+def multiprocessor():
+    ranges = [] # 2d array
+    processes = cpu_count()
+    chunkSize = len(words) // processes
+    for i in range(processes):
+        start = i * chunkSize
+        if i == processes - 1:
+            end = len(words)
+        else:
+            end = start + chunkSize
+        ranges.append((start, end))
+    with Pool(processes) as p:
+        # results = p.map(method_three_words, ranges)
+        # results = p.map(method_two_words_plus_5_digit, ranges)
+        print("Done with Section ", p)
+    for result in results:
+        print(result)
+    pass
+
+def method_two_words_plus_5_digit(start_end):
+    start, end = start_end
+    matches = []
+    for i in range(start, end):
+        w1 = words[i]
+        h1 = hashlib.sha1(w1.encode())
+        for w2 in words:
+            if w1 == w2:
+                continue
+            h2 = h1.copy()
+            h2.update(w2.encode())
+            for j in range(100000):
+                candidate = f"{w1+w2}{i:05d}"
+                h3 = h2.copy()
+                h3.update(f"{1:o5d}".encode())
+
+
+# 3 words, no digit (bucketed by length)
+def method_three_words(start_end):
+    start, end = start_end
+    matches = []
+    for i in range(start, end):
+        w1 = words[i]
+        h1 = hashlib.sha1(w1.encode())
+        for w2 in words:
+            # assuming no copied words,
+            # if we have missing results after this, we can just do a single for loop of triple the word and then variations of double the world.
+            if w1 == w2:
+                continue
+            h2 = h1.copy()
+            h2.update(w2.encode()) 
+            for w3 in words:
+                if w3 == w1 or w3 == w2:
+                    continue
+                h3 = h2.copy()
+                h3.update(w3.encode())
+                candidate = w1 + w2 + w3
+                computed_hash = h3.hexdigest()
+                if computed_hash in hashes_map:
+                    match_num = hashes_map[computed_hash]
+                    print(f"Match found: Hash #{match_num} {candidate} -> {computed_hash}")
+                    matches.append((match_num, candidate))
+        # this section matches progress at the 100th iteration of word1, as a form of 
+            if i % 100 == 0:
+                print(f"Worker {start}-{end}: {i}")
+        return matches
+
 
 # ===========================
 remaining = {
@@ -361,6 +431,18 @@ if __name__ == "__main__":
     # Match found: Hash #4 marching2024 -> f122778ac920da565c668acc6c0a247edd6adb27
     ### method_word_plus_5_digit()
     # Match found: Hash #18 demonstration99999 -> 925184f33c2cb6f0bb7abdfeef317001d2569051
+    
+    # multiword combos
+    ## 2 word and digits
+
+    ###3 words (method_three_words)
+    # Match found: Hash #16 thingsfairlyplayed -> 808543b37169708c597e23c7adbe743be8e05ad7
+    # multicore processing for 3 words
+    # multiprocessor() 
+    # make sure to uncomment whichever one you want to searc
+
+
+
 
     # === All matches found so far ===
     # Match found: Hash #1 123456 -> 7c4a8d09ca3762af61e59520943dc26494f8941b
@@ -374,9 +456,14 @@ if __name__ == "__main__":
     # Match found: Hash #9 writings784 -> 1db7b321af0e8d0da63277a9d0bc67a176b03ed8
     # Match found: Hash #10 triumphant -> d1808c6fc5dd939a1889da7c11f68bdb10b727b7
     # Match found: Hash #11 convince0 -> b7c71d5a119e91a42a9abd1fcb02692a28c404d4
+    # Match found: Hash #12 mondayforestsvein -> ca1f7fef6f7a839c083e96f77ac7cf3991323af7
     # Match found: Hash #13 bewildered -> 39fb6e0d23f83a4e016c0f725dda9050b72af4a2
+    # Match found: Hash #14 excitephysician -> 08958bb5e582136f7b4cc32bdbe9b23603613d1a
+    # Match found: Hash #16 thingsfairlyplayed -> 808543b37169708c597e23c7adbe743be8e05ad7
     # Match found: Hash #17 aid123 -> 9a4b9040cb885c4c25db1d821a2cec35c11cd636
     # Match found: Hash #18 demonstration99999 -> 925184f33c2cb6f0bb7abdfeef317001d2569051
+    # Match found: Hash #19 investigationsaving -> 65abe9e1efbd6efbdf3d6ea3c4c2f6c0325cbb68 
+    # Matcch found: Hash #20 jerrysay8  -> 13de3541c0564ee2267e37a85045a615476cfa03 
 
     # 2 word combination
     ### method_word_plus_word()
@@ -390,4 +477,8 @@ if __name__ == "__main__":
     # Finished 2-word + single-digit pass. Still unsolved: {'ca1f7fef6f7a839c083e96f77ac7cf3991323af7': 12, '808543b37169708c597e23c7adbe743be8e05ad7': 16}
 
     # Hashes left: 16 and 20, likely 3 word combos
+    # 3 word combo:
+    # Match found: Hash #16 thingsfairlyplayed -> 808543b37169708c597e23c7adbe743be8e05ad7
+     # Matcch found: Hash #20 jerrysay8  -> 13de3541c0564ee2267e37a85045a615476cfa03 
     pass
+
